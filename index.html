@@ -21,13 +21,6 @@
         <div class="title-row">
           <h1 class="index-title">{{ series.title }}</h1>
         </div>
-        <div class="title-meta">
-          <span>{{ activeSeason.name }}</span>
-          <span>第 {{ activeEpisodes.length }} / {{ activeSeason.totalEpisodes || activeEpisodes.length }} 集</span>
-        </div>
-        <div class="intro-box">
-          <p>{{ series.intro }}</p>
-        </div>
 
         <div class="season-bar">
           <div class="season-tabs" role="tablist" aria-label="选择季">
@@ -37,21 +30,29 @@
       </header>
 
       <section id="episodes" class="episodes episodes--index" aria-label="分集列表">
+        <div v-if="activeSeason.intro" class="intro-box">
+          <p>{{ activeSeason.intro }}</p>
+        </div>
         <ol class="episode-list" role="tabpanel" :aria-label="activeSeason.name">
           <li v-for="(ep, episodeIndex) in activeEpisodes" :key="activeSeasonIndex + '-' + episodeIndex" class="episode" :data-episode="ep.number">
             <span class="episode__index" aria-hidden="true">{{ numberText(ep.number) }}</span>
             <div class="episode__main">
-              <h3 class="episode__title">{{ ep.title }}</h3>
               <div class="episode__links">
                 <p v-for="link in visibleLinks(ep.links)" :key="link.name" class="episode__link-line">
                   <span class="episode__link-name">{{ link.name }}</span>
-                  <a class="episode__link-url" :href="link.url" target="_blank" rel="noopener noreferrer" :aria-label="`${link.name} 第 ${ep.number} 集地址`">{{ link.url }}</a>
-                  <button type="button" class="episode__link-copy" :disabled="!link.url" :aria-label="`复制第 ${ep.number} 集 ${link.name} 链接`" @click="copyLink(link, ep)"><i class="el-icon-document-copy" aria-hidden="true"></i> 复制</button>
+                  <a class="episode__link-url" :href="link.url" target="_blank" rel="noopener noreferrer" :aria-label="`${link.name}地址`">{{ link.url }}</a>
+                  <button type="button" class="episode__link-copy" :disabled="!link.url" :aria-label="`复制${link.name}链接`" @click="copyLink(link, ep)"><i class="el-icon-document-copy" aria-hidden="true"></i> 复制</button>
                 </p>
               </div>
             </div>
           </li>
         </ol>
+        <div class="qr-section">
+          <p class="qr-title">扫码关注公众号</p>
+          <img v-if="qrSrc" class="qr-img" :src="qrSrc" alt="微信公众号二维码">
+          <div v-else class="qr-placeholder">请替换为公众号二维码</div>
+          <p class="qr-hint">长按或扫码联系我</p>
+        </div>
       </section>
     </div>
   </main>
@@ -64,21 +65,9 @@
       <button type="button" class="icon-btn" @click="reloadPage" title="刷新" aria-label="刷新">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
       </button>
-      <button type="button" class="icon-btn" @click="qrOpen = true" title="联系我" aria-label="联系我">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><path d="M4 13h2a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 1-2z"/><path d="M20 13h-2a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-1-2z"/><path d="M18 19a4 4 0 0 1-4 3h-2"/></svg>
-      </button>
     </div>
   </footer>
 
-  <div class="qr-modal" v-if="qrOpen" @click.self="qrOpen = false" role="dialog" aria-modal="true" aria-label="联系我">
-    <div class="qr-card">
-      <button type="button" class="qr-close" @click="qrOpen = false" aria-label="关闭">×</button>
-      <p class="qr-title">扫码关注公众号</p>
-      <img v-if="qrSrc" class="qr-img" :src="qrSrc" alt="微信公众号二维码">
-      <div v-else class="qr-placeholder">请替换为公众号二维码</div>
-      <p class="qr-hint">长按或扫码联系我</p>
-    </div>
-  </div>
 </div>
 
 

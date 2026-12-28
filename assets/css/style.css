@@ -766,7 +766,7 @@ button {
 }
 .episode {
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
+  grid-template-columns: 58px minmax(0, 1fr);
   column-gap: 18px;
   align-items: start;
   padding: 14px 8px 23px 4px;
@@ -792,15 +792,6 @@ button {
 }
 .episode__main {
   min-width: 0;
-}
-.episode__title {
-  margin: 0;
-  color: var(--text);
-  font-family: var(--serif);
-  font-size: clamp(18px, 1.7vw, 22px);
-  font-weight: 600;
-  line-height: 1.55;
-  letter-spacing: .02em;
 }
 .episode__label {
   display: inline-block;
@@ -1294,10 +1285,6 @@ button {
     font-size: 25px;
     padding-top: 4px;
   }
-  .episode__title {
-    font-size: 19px;
-    line-height: 1.55;
-  }
   .episode__label {
     margin-right: 8px;
     padding: 1px 7px;
@@ -1426,17 +1413,6 @@ button {
   justify-content: space-between;
   gap: 16px;
 }
-.title-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 4px 0 0;
-  color: var(--gold);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: .06em;
-}
 .index-title {
   flex: 1 1 auto;
   min-width: 0;
@@ -1481,9 +1457,6 @@ button {
     gap: 10px;
     align-items: center;
   }
-  .title-meta {
-    font-size: 11px;
-  }
   .index-title {
     font-size: clamp(22px, 5.5vw, 28px);
   }
@@ -1492,10 +1465,7 @@ button {
   }
 }
 
-/* ===== 13. 每集三条资源地址：百度 / 夸克 / 迅雷 ===== */
-.episode__title {
-  margin: 0 0 9px;
-}
+/* ===== 13. 每季三条资源地址：百度 / 夸克 / 迅雷 ===== */
 .episode__links {
   display: flex;
   flex-direction: column;
@@ -1623,10 +1593,9 @@ button {
 .season-tab {
   appearance: none;
   -webkit-appearance: none;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding: 6px 4px;
   border: 0;
   border-radius: 0;
@@ -1636,7 +1605,6 @@ button {
   font-size: 14px;
   line-height: 1.4;
   cursor: pointer;
-  white-space: nowrap;
   transition: color .2s var(--ease);
 }
 .season-tab:hover {
@@ -1734,7 +1702,7 @@ button {
   pointer-events: auto;
 }
 
-/* ===== 右下角圆形悬浮按钮 & 公众号二维码弹框 ===== */
+/* ===== 右下角圆形悬浮按钮 & 列表下方公众号二维码 ===== */
 .season-bar {
   display: flex;
   align-items: center;
@@ -1773,46 +1741,12 @@ button {
   width: 17px;
   height: 17px;
 }
-.qr-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(6, 7, 9, .78);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.qr-modal[hidden] {
-  display: none;
-}
-.qr-card {
-  position: relative;
-  width: min(300px, 100%);
-  padding: 24px 20px 20px;
-  border: 1px solid var(--line-strong);
-  border-radius: 18px;
-  background: #14171d;
+.qr-section {
+  margin: 26px 4px 12px;
+  padding: 22px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   text-align: center;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
-}
-.qr-close {
-  position: absolute;
-  top: 6px;
-  right: 10px;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-}
-.qr-close:hover {
-  color: var(--gold-strong);
 }
 .qr-title {
   margin: 0 0 14px;

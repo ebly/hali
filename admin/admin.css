@@ -169,29 +169,6 @@
   color: var(--muted);
   font-size: 12px;
 }
-.episode-card {
-  margin-bottom: 14px;
-}
-.episode-card .el-card__body {
-  padding: 18px 22px 2px;
-}
-.episode-card__body {
-  display: flex;
-  align-items: flex-start;
-  gap: 22px;
-}
-.episode-card__number {
-  flex: 0 0 46px;
-  padding-top: 2px;
-  color: var(--gold);
-  font-family: var(--serif);
-  font-size: 30px;
-  line-height: 1.3;
-}
-.episode-card__fields {
-  flex: 1;
-  min-width: 0;
-}
 .links-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -345,16 +322,6 @@
   .admin-main {
     padding: 20px 16px 0;
   }
-  .episode-card .el-card__body {
-    padding: 16px 15px 2px;
-  }
-  .episode-card__body {
-    gap: 12px;
-  }
-  .episode-card__number {
-    flex-basis: 35px;
-    font-size: 24px;
-  }
   .links-grid {
     grid-template-columns: 1fr;
     gap: 0;
@@ -369,66 +336,23 @@
   }
 }
 
-/* ===== 分集右上角：加一集 / 删当前集 ===== */
-.episode-card .el-card__header {
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--line);
-}
-.episode-card__tools {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.admin-body .episode-card__tools .el-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 50%;
+/* ===== 统一链接：标签和输入框排在同一行 ===== */
+.shared-links-hint {
+  margin: -6px 0 16px;
+  color: var(--muted);
   font-size: 12px;
 }
-.admin-body .episode-card__tools .el-button i {
-  font-size: 12px;
+.shared-links {
+  grid-template-columns: 1fr;
+  gap: 0;
 }
-.admin-body .episode-card__tools .el-button.is-disabled {
-  cursor: not-allowed;
-}
-
-/* ===== 分集操作按钮：竖排在最右侧，减在上、加在下 ===== */
-.episode-card__body {
-  align-items: flex-start;
-}
-.episode-card__tools {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  padding-top: 2px;
-}
-@media (max-width: 760px) {
-  .episode-card__tools {
-    gap: 6px;
-  }
-}
-
-/* Element UI 给相邻按钮带的 margin-left 会让竖排的第二个按钮偏移，这里清零 */
-.admin-body .episode-card__tools .el-button + .el-button {
-  margin-left: 0;
-}
-
-/* ===== 每个链接的标签和输入框排在同一行 ===== */
-.episode-card__fields .el-form-item {
+.shared-links .el-form-item {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
 }
-.episode-card__fields .el-form-item__label {
+.shared-links .el-form-item__label {
   display: block;
   float: none;
   width: auto !important;
@@ -438,19 +362,12 @@
   line-height: 40px;
   text-align: left;
 }
-.episode-card__fields .el-form-item__content {
+.shared-links .el-form-item__content {
   flex: 1;
   min-width: 0;
   margin-left: 0 !important;
   line-height: 40px;
 }
-
-/* ===== 三个链接各占一行 ===== */
-.episode-card__fields .links-grid {
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-
 
 /* ===== 导出单页 HTML 按钮 ===== */
 .save-bar__actions {
@@ -621,11 +538,15 @@
 .season-tab-wrap {
   display: inline-flex;
   align-items: center;
-  max-width: 176px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: transparent;
   color: var(--text-soft);
+  user-select: none;
+  cursor: grab;
+}
+.season-tab-wrap:active {
+  cursor: grabbing;
 }
 .season-tab-wrap:hover {
   border-color: rgba(227, 189, 131, .55);
@@ -640,18 +561,44 @@
 .season-tab-wrap:focus-within {
   border-color: var(--gold);
 }
+.season-tab-wrap.is-dragging {
+  opacity: .4;
+}
+.season-tab-wrap.is-drop-target {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(227, 189, 131, .28);
+}
+.season-drag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0 1px 0 9px;
+  color: inherit;
+  opacity: .4;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: -1px;
+  cursor: grab;
+  user-select: none;
+}
+.season-drag:hover {
+  opacity: .95;
+}
+.season-drag:active {
+  cursor: grabbing;
+}
 .season-tab {
   appearance: none;
   -webkit-appearance: none;
   min-width: 0;
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  height: 34px;
-  padding: 0 4px 0 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  min-height: 34px;
+  padding: 6px 4px 6px 8px;
   border: 0;
-  border-radius: 999px 0 0 999px;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font-family: var(--sans);
@@ -707,9 +654,6 @@
 .season-editor .el-form-item {
   margin-bottom: 0;
 }
-.episodes-head--sub {
-  margin-top: 24px;
-}
 @media (max-width: 760px) {
   .season-tabs { gap: 6px; }
   .season-tab { height: 31px; padding: 0 4px 0 11px; font-size: 12px; }
@@ -718,21 +662,9 @@
   .season-editor .el-form { flex-basis: 100%; max-width: none; }
 }
 
-/* 当前季：标签 + 总集数 */
+/* 当前季：仅季标签（每季固定 1 集） */
 .season-editor__fields {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.season-editor__fields > .el-form-item:first-child {
-  flex: 1;
-  min-width: 0;
-}
-.season-editor__fields > .season-total {
-  flex: 0 0 110px;
-}
-.season-total .el-input__inner {
-  text-align: center;
+  width: 100%;
 }
 
 /* 季 tabs、新增一季和当前季设置合成一行，节省一行空间 */

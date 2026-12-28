@@ -7,17 +7,20 @@
     return JSON.parse(JSON.stringify(value));
   }
 
-  function normalizeEpisode(ep) {
-    var item = ep && typeof ep === 'object' ? ep : {};
+  function cloneLinks(links) {
+    return (Array.isArray(links) ? links : []).map(function (link) {
+      return { name: link.name, url: link.url };
+    });
+  }
+
+  function normalizeLinks(links) {
     var byName = {};
-    (Array.isArray(item.links) ? item.links : []).forEach(function (link) {
+    (Array.isArray(links) ? links : []).forEach(function (link) {
       if (link && typeof link.name === 'string') byName[link.name] = link.url;
     });
-    item.title = typeof item.title === 'string' ? item.title : '';
-    item.links = LINK_NAMES.map(function (name) {
+    return LINK_NAMES.map(function (name) {
       return { name: name, url: typeof byName[name] === 'string' ? byName[name] : '' };
     });
-    return item;
   }
 
   function normalizeSettings(data) {
@@ -26,18 +29,25 @@
     if (!seasons.length) {
       seasons = [{ name: '第1季', episodes: Array.isArray(source.episodes) ? source.episodes : [] }];
     }
+    var fallbackIntro = typeof source.intro === 'string' ? source.intro : '';
     return {
       title: typeof source.title === 'string' ? source.title : '',
-      intro: typeof source.intro === 'string' ? source.intro : '',
       seasons: seasons.map(function (season, index) {
         var item = season && typeof season === 'object' ? season : {};
-        var episodes = (Array.isArray(item.episodes) ? item.episodes : []).map(normalizeEpisode);
-        var total = Number(item.totalEpisodes);
-        if (!Number.isInteger(total) || total < episodes.length) total = episodes.length;
+        var incoming = Array.isArray(item.episodes) ? item.episodes : [];
+        var firstEpisode = incoming[0] && typeof incoming[0] === 'object' ? incoming[0] : null;
+        var seasonLinks = normalizeLinks(firstEpisode && firstEpisode.links);
+        var first = incoming[0] && typeof incoming[0] === 'object' ? incoming[0] : {};
         return {
           name: typeof item.name === 'string' ? item.name : ('第' + (index + 1) + '季'),
-          totalEpisodes: total,
-          episodes: episodes
+          intro: typeof item.intro === 'string' ? item.intro : fallbackIntro,
+          totalEpisodes: 1,
+          links: seasonLinks,
+          episodes: [{
+            number: 1,
+            title: typeof first.title === 'string' && first.title.trim() ? first.title : '第 1 集',
+            links: cloneLinks(seasonLinks)
+          }]
         };
       })
     };
@@ -57,8 +67,10 @@
         loadError: '',
         saving: false,
         exporting: false,
-        form: { title: '', intro: '', seasons: [{ name: '第1季', totalEpisodes: 1, episodes: [] }] },
+        form: { title: '', seasons: [{ name: '第1季', intro: '', totalEpisodes: 1, links: normalizeLinks([]), episodes: [] }] },
         activeSeasonIndex: 0,
+        dragSeasonIndex: null,
+        dropSeasonIndex: null,
         snapshot: '',
         deployDirectory: '',
         directoryOptions: [],
@@ -74,7 +86,7 @@
         return this.loggedIn && this.snapshot !== JSON.stringify(this.form);
       },
       activeSeason: function () {
-        return this.form.seasons[this.activeSeasonIndex] || this.form.seasons[0] || { name: '', episodes: [] };
+        return this.form.seasons[this.activeSeasonIndex] || this.form.seasons[0] || { name: '', links: [], episodes: [] };
       }
     },
     created: function () {
@@ -85,10 +97,6 @@
       window.removeEventListener('beforeunload', this.onBeforeUnload);
     },
     methods: {
-      numberText: function (value) {
-        var n = Number(value) || 0;
-        return n < 10 ? '0' + n : String(n);
-      },
       api: async function (url, options) {
         var opts = options || {};
         var headers = Object.assign({ Accept: 'application/json' }, opts.headers || {});
@@ -262,7 +270,7 @@
         try { await this.api('/api/logout', { method: 'POST' }); } catch (err) { /* ignore */ }
         this.loggedIn = false;
         this.snapshot = '';
-        this.form = { title: '', intro: '', seasons: [{ name: '第1季', totalEpisodes: 1, episodes: [] }] };
+        this.form = { title: '', seasons: [{ name: '第1季', intro: '', totalEpisodes: 1, links: normalizeLinks([]), episodes: [] }] };
         this.activeSeasonIndex = 0;
         this.loginForm.username = this.username || '';
         this.loginForm.password = '';
@@ -277,18 +285,18 @@
         try {
           var payload = {
             title: this.form.title,
-            intro: this.form.intro,
+            intro: (this.form.seasons[0] && this.form.seasons[0].intro) || '',
             seasons: this.form.seasons.map(function (season) {
+              var ep = season.episodes[0] || {};
               return {
                 name: season.name,
-                totalEpisodes: season.totalEpisodes,
-                episodes: season.episodes.map(function (ep) {
-                  return {
-                    number: ep.number,
-                    title: ep.title,
-                    links: ep.links.map(function (link) { return { name: link.name, url: link.url }; })
-                  };
-                })
+                intro: season.intro || '',
+                totalEpisodes: 1,
+                episodes: [{
+                  number: 1,
+                  title: ep.title || '第 1 集',
+                  links: cloneLinks(season.links)
+                }]
               };
             })
           };
@@ -372,49 +380,68 @@
           this.exporting = false;
         }
       },
-      renumberEpisodes: function () {
-        var episodes = this.activeSeason.episodes;
-        for (var i = 0; i < episodes.length; i += 1) {
-          var ep = episodes[i];
-          var newNumber = i + 1;
-          if (/^第\s*\d+\s*集$/.test(ep.title)) ep.title = '第 ' + newNumber + ' 集';
-          ep.number = newNumber;
+      moveSeason: function (from, to) {
+        var seasons = this.form.seasons;
+        if (from < 0 || from >= seasons.length) return;
+        if (to < 0 || to >= seasons.length) return;
+        var active = this.activeSeason;
+        var moved = seasons.splice(from, 1)[0];
+        seasons.splice(to, 0, moved);
+        this.activeSeasonIndex = seasons.indexOf(active);
+      },
+      onSeasonDragStart: function (index, event) {
+        this.dragSeasonIndex = index;
+        this.dropSeasonIndex = null;
+        if (event && event.dataTransfer) {
+          event.dataTransfer.effectAllowed = 'move';
+          try { event.dataTransfer.setData('text/plain', String(index)); } catch (err) { /* ignore */ }
+          var node = event.currentTarget;
+          if (node && typeof event.dataTransfer.setDragImage === 'function') {
+            try { event.dataTransfer.setDragImage(node, 12, 12); } catch (err) { /* ignore */ }
+          }
         }
       },
-      addEpisode: function (index) {
-        var newNumber = index + 2;
-        var newEpisode = {
-          number: newNumber,
-          title: '第 ' + newNumber + ' 集',
-          links: LINK_NAMES.map(function (name) { return { name: name, url: '' }; })
-        };
-        this.activeSeason.episodes.splice(index + 1, 0, newEpisode);
-        this.renumberEpisodes();
-        if (!Number.isInteger(this.activeSeason.totalEpisodes) || this.activeSeason.totalEpisodes < this.activeSeason.episodes.length) {
-          this.activeSeason.totalEpisodes = this.activeSeason.episodes.length;
-        }
+      onSeasonDragOver: function (index) {
+        if (this.dragSeasonIndex === null || this.dragSeasonIndex === index) return;
+        this.dropSeasonIndex = index;
+      },
+      onSeasonDrop: function (index) {
+        var from = this.dragSeasonIndex;
+        this.onSeasonDragEnd();
+        if (from === null || from === undefined || from === index) return;
+        this.moveSeason(from, index);
+      },
+      onSeasonDragEnd: function () {
+        this.dragSeasonIndex = null;
+        this.dropSeasonIndex = null;
+      },
+      onSeasonTabKeydown: function (event, index) {
+        if (!event.altKey) return;
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        var target = event.key === 'ArrowRight' ? index + 1 : index - 1;
+        if (target < 0 || target >= this.form.seasons.length) return;
+        this.moveSeason(index, target);
         var self = this;
         this.$nextTick(function () {
-          var cards = self.$el.querySelectorAll('.episode-card');
-          if (cards[index + 1]) cards[index + 1].scrollIntoView({ block: 'nearest' });
+          var buttons = self.$el.querySelectorAll('.season-tab');
+          if (buttons[target]) buttons[target].focus();
         });
-      },
-      removeEpisode: function (index) {
-        if (index === 0) return;
-        this.activeSeason.episodes.splice(index, 1);
-        this.renumberEpisodes();
+        event.preventDefault();
       },
       addSeason: function () {
         var used = this.form.seasons.map(function (season) { return String(season.name || '').trim(); });
         var n = this.form.seasons.length + 1;
         while (used.indexOf('第' + n + '季') !== -1) n += 1;
+        var seasonLinks = normalizeLinks([]);
         this.form.seasons.push({
           name: '第' + n + '季',
+          intro: '',
           totalEpisodes: 1,
+          links: seasonLinks,
           episodes: [{
             number: 1,
             title: '第 1 集',
-            links: LINK_NAMES.map(function (name) { return { name: name, url: '' }; })
+            links: cloneLinks(seasonLinks)
           }]
         });
         this.activeSeasonIndex = this.form.seasons.length - 1;

@@ -15,7 +15,7 @@
 
   new Vue({
     el: '#app',
-    data: { dataset: dataset, series: series, activeSeasonIndex: 0, driveFilter: readSavedDriveFilter(), driveOptions: ['全部', '百度', '夸克', '迅雷'], qrOpen: false, qrSrc: QR_SRC },
+    data: { dataset: dataset, series: series, activeSeasonIndex: 0, driveFilter: readSavedDriveFilter(), driveOptions: ['全部', '百度', '夸克', '迅雷'], qrSrc: QR_SRC },
     computed: {
       seasons: function () {
         if (!this.series) return [];
@@ -33,24 +33,8 @@
           return sum + (Array.isArray(season.episodes) ? season.episodes.length : 0);
         }, 0);
       },
-      latestText: function () {
-        var season = this.seasons[this.seasons.length - 1];
-        if (!season) return '';
-        var eps = Array.isArray(season.episodes) ? season.episodes : [];
-        if (!eps.length) return '';
-        var name = String(season.name || ('第' + this.seasons.length + '季')).trim() || ('第' + this.seasons.length + '季');
-        var total = Number(season.totalEpisodes);
-        if (!Number.isInteger(total) || total < eps.length) total = eps.length;
-        return name + ' 第 ' + eps.length + ' / ' + total + ' 集';
-      },
       updatedAt: function () { return this.dataset.updatedAt || ''; },
       currentYear: function () { return new Date().getFullYear(); }
-    },
-    mounted: function () {
-      var self = this;
-      document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') self.qrOpen = false;
-      });
     },
     methods: {
       reloadPage: function () {
