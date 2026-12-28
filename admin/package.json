@@ -1,0 +1,12 @@
+{
+  "name": "mujian-local-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "幕间本地后台（仅 127.0.0.1）",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ssh2-sftp-client": "^13.0.1"
+  }
+}

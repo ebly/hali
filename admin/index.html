@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0c0f">
+  <title>剧集后台 · 幕间</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/vendor/element-ui/index.css">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin-body">
+<div id="app" v-cloak>
+  <div v-if="checking" class="admin-check">
+    <i class="el-icon-loading" aria-hidden="true"></i> 正在确认登录状态…
+  </div>
+
+  <div v-else-if="!loggedIn" class="login-wrap">
+    <div class="login-card">
+      <p class="eyebrow">LOCAL ADMIN</p>
+      <h1 class="login-title">剧集后台</h1>
+      <p class="login-desc">仅限本机访问，请输入账号和密码。</p>
+      <el-form :model="loginForm" label-position="top" @submit.native.prevent="login">
+        <el-form-item label="账号">
+          <el-input ref="usernameInput" v-model.trim="loginForm.username" autocomplete="username" placeholder="请输入账号" size="large"></el-input>
+        </el-form-item>
+        <el-form-item label="密码">
+          <el-input v-model="loginForm.password" type="password" show-password autocomplete="current-password" placeholder="请输入密码" size="large"></el-input>
+        </el-form-item>
+        <el-button type="primary" native-type="submit" class="btn-login" :loading="loggingIn">登录</el-button>
+        <p v-if="loginError" class="form-error" role="alert">{{ loginError }}</p>
+      </el-form>
+    </div>
+  </div>
+
+  <div v-else class="admin-shell">
+    <header class="admin-top">
+      <div>
+        <p class="eyebrow">LOCAL ADMIN</p>
+        <h1 class="admin-heading">剧集设置</h1>
+      </div>
+      <div class="admin-top__actions">
+        <span class="admin-user"><i class="el-icon-user" aria-hidden="true"></i> {{ username }}</span>
+        <el-button size="small" @click="logout">退出登录</el-button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <div v-if="loading" class="admin-loading"><i class="el-icon-loading" aria-hidden="true"></i> 正在载入设置…</div>
+
+      <div v-else-if="loadError" class="load-error">
+        <span>{{ loadError }}</span>
+        <el-button type="primary" size="small" @click="loadSettings">重试</el-button>
+      </div>
+
+      <template v-else>
+        <el-card shadow="never" class="panel">
+          <h2 class="panel__title">剧集信息</h2>
+          <el-form label-position="top">
+            <el-form-item label="剧集标题">
+              <el-input v-model="form.title" maxlength="100" show-word-limit placeholder="输入首页显示的剧集标题"></el-input>
+            </el-form-item>
+            <el-form-item label="剧集内容">
+              <el-input type="textarea" :rows="3" v-model="form.intro" maxlength="1000" show-word-limit placeholder="输入首页介绍框里的文字"></el-input>
+            </el-form-item>
+          </el-form>
+        </el-card>
+
+        <div class="episodes-head">
+          <h2>分季设置</h2>
+          <span>共 {{ form.seasons.length }} 季</span>
+        </div>
+
+        <div class="season-bar">
+        <div class="season-tabs" role="tablist" aria-label="切换季">
+          <span v-for="(season, seasonIndex) in form.seasons" :key="seasonIndex" class="season-tab-wrap" :class="{ 'is-active': seasonIndex === activeSeasonIndex }">
+            <button type="button" role="tab" class="season-tab" :aria-selected="seasonIndex === activeSeasonIndex ? 'true' : 'false'" @click="activeSeasonIndex = seasonIndex" :title="season.name">{{ season.name || ('第' + (seasonIndex + 1) + '季') }}</button>
+            <button type="button" class="season-tab-x" :disabled="form.seasons.length === 1" :title="form.seasons.length === 1 ? '至少保留 1 季' : '删除这一季'" :aria-label="'删除' + (season.name || ('第' + (seasonIndex + 1) + '季'))" @click.stop="removeSeason(seasonIndex)">×</button>
+          </span>
+          <el-button size="small" class="season-add" icon="el-icon-plus" @click="addSeason">新增一季</el-button>
+        </div>
+
+        <div class="season-editor">
+          <el-form label-position="top" @submit.native.prevent>
+            <div class="season-editor__fields">
+              <el-form-item label="当前季标签">
+                <el-input v-model="activeSeason.name" maxlength="10" placeholder="例如 第1季"></el-input>
+              </el-form-item>
+              <el-form-item class="season-total" label="总集数">
+                <el-input v-model.number="activeSeason.totalEpisodes" type="number" min="1" max="9999" placeholder="例如 8"></el-input>
+              </el-form-item>
+            </div>
+          </el-form>
+        </div>
+
+        </div>
+        <div class="episodes-head episodes-head--sub">
+          <h2>分集设置</h2>
+          <span>{{ activeSeason.name || '未命名季' }} · 共 {{ activeSeason.episodes.length }} 集</span>
+        </div>
+
+        <el-card v-for="(ep, index) in activeSeason.episodes" :key="activeSeasonIndex + '-' + index" shadow="never" class="episode-card">
+          <div class="episode-card__body">
+            <div class="episode-card__number" aria-hidden="true">{{ numberText(ep.number) }}</div>
+            <div class="episode-card__fields">
+              <el-form label-position="top">
+                <div class="links-grid">
+                  <el-form-item v-for="link in ep.links" :key="link.name" :label="link.name">
+                    <el-input v-model="link.url" maxlength="2048" :placeholder="link.name + ' 链接地址'"></el-input>
+                  </el-form-item>
+                </div>
+              </el-form>
+            </div>
+            <div class="episode-card__tools">
+              <el-button circle size="mini" icon="el-icon-minus" :disabled="index === 0" :title="index === 0 ? '第一集不能删除' : '删除这一集'" :aria-label="`删除第 ${index + 1} 集`" @click="removeEpisode(index)"></el-button>
+              <el-button circle size="mini" icon="el-icon-plus" title="在这一集后面添加一集" :aria-label="`在第 ${index + 1} 集后添加一集`" @click="addEpisode(index)"></el-button>
+            </div>
+          </div>
+        </el-card>
+
+        <el-card shadow="never" class="deploy-card">
+          <h2 class="panel__title">发布到远程服务器</h2>
+          <p class="deploy-desc">填写目录名后点击「确认上传」：本地会生成 <code>admin/published/目录名/index.html</code>，同时通过 SFTP 上传到 <code>远端根目录/目录名/index.html</code>。目录和文件存在就覆盖，不存在就自动创建。上传成功后目录名会自动进入候选项，也可以手动编辑 <code>admin/directories.json</code>。</p>
+          <div class="deploy-line">
+            <el-autocomplete v-model="deployDirectory" class="deploy-directory-input" :fetch-suggestions="queryDirectorySuggestions" placeholder="选择或输入目录名，例如 hp" popper-class="mujian-admin-suggestions"></el-autocomplete>
+            <el-button @click="deployConfigOpen = !deployConfigOpen">{{ deployConfigOpen ? '收起连接设置' : '服务器连接设置' }}</el-button>
+            <el-button type="primary" :loading="publishing" @click="publish">确认上传</el-button>
+          </div>
+          <p class="deploy-current">{{ deployConfig.host ? deployConfig.username + '@' + deployConfig.host + ':' + deployConfig.port + ' → ' + deployConfig.remoteRoot : '尚未设置服务器连接' }}</p>
+          <el-form v-if="deployConfigOpen" class="deploy-config" label-position="top" @submit.native.prevent="saveDeployConfig">
+            <div class="deploy-config__grid">
+              <el-form-item class="deploy-config__host" label="服务器地址">
+                <el-input v-model.trim="deployConfig.host" placeholder="example.com 或 IP"></el-input>
+              </el-form-item>
+              <el-form-item label="端口">
+                <el-input v-model.number="deployConfig.port" type="number" min="1" max="65535" placeholder="22"></el-input>
+              </el-form-item>
+              <el-form-item label="用户名">
+                <el-input v-model.trim="deployConfig.username" placeholder="root" autocomplete="off"></el-input>
+              </el-form-item>
+              <el-form-item class="deploy-config__password" label="密码">
+                <el-input v-model="deployConfig.password" type="password" show-password autocomplete="new-password" :placeholder="deployConfig.hasPassword ? '已保存，留空则不修改' : 'SFTP 密码'"></el-input>
+              </el-form-item>
+              <el-form-item class="deploy-config__wide" label="远端根目录">
+                <el-input v-model.trim="deployConfig.remoteRoot" placeholder="/var/www/html"></el-input>
+              </el-form-item>
+            </div>
+            <div class="deploy-config__actions">
+              <el-button type="primary" native-type="submit" :loading="deployConfigSaving">保存连接设置</el-button>
+            </div>
+          </el-form>
+          <p v-if="lastDeploy" class="deploy-result">已上传：{{ lastDeploy.remoteFile }}<br>本地文件：{{ lastDeploy.localFile }}</p>
+        </el-card>
+
+        <div class="save-bar">
+          <span class="save-bar__status" :class="{ 'is-dirty': dirty }">{{ dirty ? '有未保存的修改' : '所有修改都已保存' }}</span>
+          <div class="save-bar__actions">
+            <el-button :loading="exporting" :disabled="saving" @click="exportHtml">导出单页 HTML</el-button>
+            <el-button type="primary" :loading="saving" :disabled="!dirty" @click="save()">保存全部</el-button>
+          </div>
+        </div>
+      </template>
+    </main>
+  </div>
+</div>
+
+<script src="/assets/vendor/vue.min.js"></script>
+<script src="/assets/vendor/element-ui/index.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>

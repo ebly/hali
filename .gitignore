@@ -1,0 +1,5 @@
+.workbuddy/
+node_modules/
+admin/node_modules/
+admin/deploy-config.json
+admin/published/
